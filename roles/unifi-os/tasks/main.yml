@@ -1,0 +1,80 @@
+---
+
+- name: Install Podman and UniFi OS Server prerequisites
+  ansible.builtin.apt:
+    name:
+      - curl
+      - ca-certificates
+      - podman
+      - passt
+      - uidmap
+      - dbus-user-session
+    state: present
+    update_cache: true
+
+- name: Create swapfile for UniFi OS Server
+  ansible.builtin.command:
+    cmd: "fallocate -l {{ unifi_os_swapfile_size }} {{ unifi_os_swapfile_path }}"
+    creates: "{{ unifi_os_swapfile_path }}"
+
+- name: Set secure permissions on swapfile
+  ansible.builtin.file:
+    path: "{{ unifi_os_swapfile_path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Check if swapfile is already formatted
+  ansible.builtin.command:
+    cmd: "blkid -o value -s TYPE {{ unifi_os_swapfile_path }}"
+  register: unifi_os_swap_type
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Format swapfile
+  ansible.builtin.command:
+    cmd: "mkswap {{ unifi_os_swapfile_path }}"
+  when: unifi_os_swap_type.stdout != "swap"
+
+- name: Ensure swapfile is mounted and persistent in /etc/fstab
+  ansible.posix.mount:
+    name: none
+    src: "{{ unifi_os_swapfile_path }}"
+    fstype: swap
+    opts: sw
+    state: present
+
+- name: Enable swap immediately if not active
+  ansible.builtin.command:
+    cmd: "swapon -a"
+  when: ansible_facts['swaptotal_mb'] == 0
+  changed_when: true
+
+- name: Download UniFi OS Server Linux x64 installer
+  ansible.builtin.get_url:
+    url: "{{ unifi_os_installer_url }}"
+    dest: "{{ unifi_os_installer_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+  register: unifi_os_download
+
+- name: Check if uosserver.service already exists
+  ansible.builtin.stat:
+    path: /etc/systemd/system/uosserver.service
+  register: unifi_os_service_file
+
+- name: Install or upgrade UniFi OS Server (non-interactive)
+  ansible.builtin.command:
+    cmd: "{{ unifi_os_installer_path }} --non-interactive --network-mode pasta"
+  when: unifi_os_download.changed or not unifi_os_service_file.stat.exists
+
+- name: Ensure uosserver systemd service is enabled and started
+  ansible.builtin.systemd:
+    name: uosserver
+    state: started
+    masked: false
+    enabled: true
+  ignore_errors: "{{ ansible_check_mode }}"

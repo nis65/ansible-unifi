@@ -1,0 +1,8 @@
+---
+
+# see https://ui.com/download/software/unifi-os-server for version/download links
+unifi_os_version: "6.0.24"
+unifi_os_installer_url: "https://fw-download.ubnt.com/data/unifi-os-server/e092-linux-x64-6.0.24-505c8a4f-4ea0-58f5-8d6b-51c934151388.24-x64"
+unifi_os_installer_path: "/usr/local/src/unifi-os-server-{{ unifi_os_version }}-x64"
+unifi_os_swapfile_path: "/swapfile"
+unifi_os_swapfile_size: "2G"
