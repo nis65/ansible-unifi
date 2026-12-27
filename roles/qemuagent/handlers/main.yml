@@ -1,0 +1,7 @@
+---
+
+- name: Restart guest agent
+  ansible.builtin.systemd:
+    name: qemu-guest-agent
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
