@@ -1,0 +1,8 @@
+---
+
+- name: Install unifi os
+  hosts:
+    - all
+  become: true
+  roles:
+    - qemuagent

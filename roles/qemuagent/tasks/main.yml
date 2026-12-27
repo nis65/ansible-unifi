@@ -1,0 +1,15 @@
+---
+
+- name: Install guest agent pkg
+  ansible.builtin.apt:
+    name: qemu-guest-agent
+    state: present
+  notify: Restart guest agent
+
+- name: Ensure qemu-guest-agent service is running
+  ansible.builtin.systemd:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+    masked: false
+  ignore_errors: "{{ ansible_check_mode }}"
